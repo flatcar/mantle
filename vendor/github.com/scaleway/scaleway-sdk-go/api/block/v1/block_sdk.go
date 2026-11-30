@@ -1,7 +1,7 @@
 // This file was automatically generated. DO NOT EDIT.
 // If you have any remark or suggestion do not hesitate to open an issue.
 
-// Package block provides methods and message types of the block v1alpha1 API.
+// Package block provides methods and message types of the block v1 API.
 package block
 
 import (
@@ -499,6 +499,31 @@ type Snapshot struct {
 	// Class: storage class of the snapshot.
 	// Default value: unknown_storage_class
 	Class StorageClass `json:"class"`
+
+	// Public: true if the snapshot can be used by anyone to create a volume from.
+	Public bool `json:"public"`
+
+	// KmsKeyID: kMS Key used for securing the parent volume's encryption.
+	KmsKeyID *string `json:"kms_key_id"`
+
+	// Srn: the SRN of the snapshot.
+	Srn string `json:"srn"`
+}
+
+//nolint:unused,nolintlint // generated, no check on whether it's used or not
+func (m *Snapshot) setSRN(platform string) {
+	if m.Srn != "" {
+		// if the field is set server-side, trust the server
+		return
+	}
+
+	// We do not check that *m.XYZ != "", as there are currently no use cases for an
+	// optional value in an SRN where the value set to the empty string makes sense.
+
+	if fmt.Sprint(m.Zone) != "" && fmt.Sprint(m.ID) != "" {
+		m.Srn = fmt.Sprintf("srn://block.%s/zones/%s/snapshots/%s", platform, fmt.Sprint(m.Zone), fmt.Sprint(m.ID))
+		return
+	}
 }
 
 // VolumeType: volume type.
@@ -514,6 +539,28 @@ type VolumeType struct {
 
 	// Specs: volume specifications of the volume type.
 	Specs *VolumeSpecifications `json:"specs"`
+
+	// Zone: zone of the volume type.
+	Zone scw.Zone `json:"zone"`
+
+	// Srn: the SRN of the volume type.
+	Srn string `json:"srn"`
+}
+
+//nolint:unused,nolintlint // generated, no check on whether it's used or not
+func (m *VolumeType) setSRN(platform string) {
+	if m.Srn != "" {
+		// if the field is set server-side, trust the server
+		return
+	}
+
+	// We do not check that *m.XYZ != "", as there are currently no use cases for an
+	// optional value in an SRN where the value set to the empty string makes sense.
+
+	if fmt.Sprint(m.Zone) != "" && fmt.Sprint(m.Type) != "" {
+		m.Srn = fmt.Sprintf("srn://block.%s/zones/%s/volume-types/%s", platform, fmt.Sprint(m.Zone), fmt.Sprint(m.Type))
+		return
+	}
 }
 
 // Volume: volume.
@@ -560,6 +607,28 @@ type Volume struct {
 
 	// LastDetachedAt: last time the volume was detached.
 	LastDetachedAt *time.Time `json:"last_detached_at"`
+
+	// KmsKeyID: kMS Key used for securing the volume's encryption.
+	KmsKeyID *string `json:"kms_key_id"`
+
+	// Srn: the SRN of the volume.
+	Srn string `json:"srn"`
+}
+
+//nolint:unused,nolintlint // generated, no check on whether it's used or not
+func (m *Volume) setSRN(platform string) {
+	if m.Srn != "" {
+		// if the field is set server-side, trust the server
+		return
+	}
+
+	// We do not check that *m.XYZ != "", as there are currently no use cases for an
+	// optional value in an SRN where the value set to the empty string makes sense.
+
+	if fmt.Sprint(m.Zone) != "" && fmt.Sprint(m.ID) != "" {
+		m.Srn = fmt.Sprintf("srn://block.%s/zones/%s/volumes/%s", platform, fmt.Sprint(m.Zone), fmt.Sprint(m.ID))
+		return
+	}
 }
 
 // CreateSnapshotRequest: create snapshot request.
@@ -578,6 +647,9 @@ type CreateSnapshotRequest struct {
 
 	// Tags: list of tags assigned to the snapshot.
 	Tags []string `json:"tags"`
+
+	// Public: snapshots are private by default, public snapshots are mainly used to publish OS images.
+	Public bool `json:"public"`
 }
 
 // CreateVolumeRequest: create volume request.
@@ -605,6 +677,9 @@ type CreateVolumeRequest struct {
 
 	// Tags: list of tags assigned to the volume.
 	Tags []string `json:"tags"`
+
+	// KmsKeyID: UUID of the KMS key used to protect the volume's encryption.
+	KmsKeyID *string `json:"kms_key_id,omitempty"`
 }
 
 // DeleteSnapshotRequest: delete snapshot request.
@@ -682,30 +757,6 @@ type ImportSnapshotFromObjectStorageRequest struct {
 	Size *scw.Size `json:"size,omitempty"`
 }
 
-// ImportSnapshotFromS3Request: import snapshot from s3 request.
-type ImportSnapshotFromS3Request struct {
-	// Zone: zone to target. If none is passed will use default zone from the config.
-	Zone scw.Zone `json:"-"`
-
-	// Bucket: scaleway Object Storage bucket where the object is stored.
-	Bucket string `json:"bucket"`
-
-	// Key: the object key inside the given bucket.
-	Key string `json:"key"`
-
-	// Name: name of the snapshot.
-	Name string `json:"name"`
-
-	// ProjectID: UUID of the Project to which the volume and the snapshot belong.
-	ProjectID string `json:"project_id"`
-
-	// Tags: list of tags assigned to the snapshot.
-	Tags []string `json:"tags"`
-
-	// Size: size of the snapshot.
-	Size *scw.Size `json:"size,omitempty"`
-}
-
 // ListSnapshotsRequest: list snapshots request.
 type ListSnapshotsRequest struct {
 	// Zone: zone to target. If none is passed will use default zone from the config.
@@ -735,6 +786,9 @@ type ListSnapshotsRequest struct {
 
 	// Tags: filter by tags. Only snapshots with one or more matching tags will be returned.
 	Tags []string `json:"-"`
+
+	// IncludeDeleted: display deleted snapshots not erased yet.
+	IncludeDeleted bool `json:"-"`
 }
 
 // ListSnapshotsResponse: list snapshots response.
@@ -834,6 +888,15 @@ type ListVolumesRequest struct {
 
 	// Tags: filter by tags. Only volumes with one or more matching tags will be returned.
 	Tags []string `json:"-"`
+
+	// IncludeDeleted: display deleted volumes not erased yet.
+	IncludeDeleted bool `json:"-"`
+
+	// VolumeType: filter by volume type.
+	VolumeType *string `json:"-"`
+
+	// VolumeIDs: filter by volume IDs.
+	VolumeIDs []string `json:"-"`
 }
 
 // ListVolumesResponse: list volumes response.
@@ -877,6 +940,9 @@ type UpdateSnapshotRequest struct {
 
 	// Tags: list of tags assigned to the snapshot.
 	Tags *[]string `json:"tags,omitempty"`
+
+	// Public: snapshots are private by default, public snapshots are mainly used to publish OS images.
+	Public *bool `json:"public,omitempty"`
 }
 
 // UpdateVolumeRequest: update volume request.
@@ -913,7 +979,7 @@ func NewAPI(client *scw.Client) *API {
 }
 
 func (s *API) Zones() []scw.Zone {
-	return []scw.Zone{scw.ZoneFrPar1, scw.ZoneFrPar2, scw.ZoneFrPar3, scw.ZoneNlAms1, scw.ZoneNlAms2, scw.ZoneNlAms3, scw.ZonePlWaw1, scw.ZonePlWaw2, scw.ZonePlWaw3}
+	return []scw.Zone{scw.ZoneFrPar1, scw.ZoneFrPar2, scw.ZoneFrPar3, scw.ZoneNlAms1, scw.ZoneNlAms2, scw.ZoneNlAms3, scw.ZonePlWaw1, scw.ZonePlWaw2, scw.ZonePlWaw3, scw.ZoneItMil1, scw.ZoneItMil2, scw.ZoneItMil3}
 }
 
 // ListVolumeTypes: List all available volume types in a specified zone. The volume types listed are ordered by name in ascending order.
@@ -940,7 +1006,7 @@ func (s *API) ListVolumeTypes(req *ListVolumeTypesRequest, opts ...scw.RequestOp
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "GET",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/volume-types",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/volume-types",
 		Query:  query,
 	}
 
@@ -949,6 +1015,12 @@ func (s *API) ListVolumeTypes(req *ListVolumeTypesRequest, opts ...scw.RequestOp
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		for _, el := range resp.VolumeTypes {
+			el.setSRN(apiMetadata.Domain)
+		}
 	}
 	return &resp, nil
 }
@@ -976,6 +1048,9 @@ func (s *API) ListVolumes(req *ListVolumesRequest, opts ...scw.RequestOption) (*
 	parameter.AddToQuery(query, "name", req.Name)
 	parameter.AddToQuery(query, "product_resource_id", req.ProductResourceID)
 	parameter.AddToQuery(query, "tags", req.Tags)
+	parameter.AddToQuery(query, "include_deleted", req.IncludeDeleted)
+	parameter.AddToQuery(query, "volume_type", req.VolumeType)
+	parameter.AddToQuery(query, "volume_ids", req.VolumeIDs)
 
 	if fmt.Sprint(req.Zone) == "" {
 		return nil, errors.New("field Zone cannot be empty in request")
@@ -983,7 +1058,7 @@ func (s *API) ListVolumes(req *ListVolumesRequest, opts ...scw.RequestOption) (*
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "GET",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/volumes",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/volumes",
 		Query:  query,
 	}
 
@@ -992,6 +1067,12 @@ func (s *API) ListVolumes(req *ListVolumesRequest, opts ...scw.RequestOption) (*
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		for _, el := range resp.Volumes {
+			el.setSRN(apiMetadata.Domain)
+		}
 	}
 	return &resp, nil
 }
@@ -1021,7 +1102,7 @@ func (s *API) CreateVolume(req *CreateVolumeRequest, opts ...scw.RequestOption) 
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "POST",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/volumes",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/volumes",
 	}
 
 	err = scwReq.SetBody(req)
@@ -1034,6 +1115,10 @@ func (s *API) CreateVolume(req *CreateVolumeRequest, opts ...scw.RequestOption) 
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		resp.setSRN(apiMetadata.Domain)
 	}
 	return &resp, nil
 }
@@ -1057,7 +1142,7 @@ func (s *API) GetVolume(req *GetVolumeRequest, opts ...scw.RequestOption) (*Volu
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "GET",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/volumes/" + fmt.Sprint(req.VolumeID) + "",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/volumes/" + fmt.Sprint(req.VolumeID) + "",
 	}
 
 	var resp Volume
@@ -1065,6 +1150,10 @@ func (s *API) GetVolume(req *GetVolumeRequest, opts ...scw.RequestOption) (*Volu
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		resp.setSRN(apiMetadata.Domain)
 	}
 	return &resp, nil
 }
@@ -1088,7 +1177,7 @@ func (s *API) DeleteVolume(req *DeleteVolumeRequest, opts ...scw.RequestOption) 
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "DELETE",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/volumes/" + fmt.Sprint(req.VolumeID) + "",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/volumes/" + fmt.Sprint(req.VolumeID) + "",
 	}
 
 	err = s.client.Do(scwReq, nil, opts...)
@@ -1118,7 +1207,7 @@ func (s *API) UpdateVolume(req *UpdateVolumeRequest, opts ...scw.RequestOption) 
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "PATCH",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/volumes/" + fmt.Sprint(req.VolumeID) + "",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/volumes/" + fmt.Sprint(req.VolumeID) + "",
 	}
 
 	err = scwReq.SetBody(req)
@@ -1131,6 +1220,10 @@ func (s *API) UpdateVolume(req *UpdateVolumeRequest, opts ...scw.RequestOption) 
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		resp.setSRN(apiMetadata.Domain)
 	}
 	return &resp, nil
 }
@@ -1158,6 +1251,7 @@ func (s *API) ListSnapshots(req *ListSnapshotsRequest, opts ...scw.RequestOption
 	parameter.AddToQuery(query, "volume_id", req.VolumeID)
 	parameter.AddToQuery(query, "name", req.Name)
 	parameter.AddToQuery(query, "tags", req.Tags)
+	parameter.AddToQuery(query, "include_deleted", req.IncludeDeleted)
 
 	if fmt.Sprint(req.Zone) == "" {
 		return nil, errors.New("field Zone cannot be empty in request")
@@ -1165,7 +1259,7 @@ func (s *API) ListSnapshots(req *ListSnapshotsRequest, opts ...scw.RequestOption
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "GET",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/snapshots",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/snapshots",
 		Query:  query,
 	}
 
@@ -1174,6 +1268,12 @@ func (s *API) ListSnapshots(req *ListSnapshotsRequest, opts ...scw.RequestOption
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		for _, el := range resp.Snapshots {
+			el.setSRN(apiMetadata.Domain)
+		}
 	}
 	return &resp, nil
 }
@@ -1197,7 +1297,7 @@ func (s *API) GetSnapshot(req *GetSnapshotRequest, opts ...scw.RequestOption) (*
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "GET",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/" + fmt.Sprint(req.SnapshotID) + "",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/" + fmt.Sprint(req.SnapshotID) + "",
 	}
 
 	var resp Snapshot
@@ -1205,6 +1305,10 @@ func (s *API) GetSnapshot(req *GetSnapshotRequest, opts ...scw.RequestOption) (*
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		resp.setSRN(apiMetadata.Domain)
 	}
 	return &resp, nil
 }
@@ -1234,7 +1338,7 @@ func (s *API) CreateSnapshot(req *CreateSnapshotRequest, opts ...scw.RequestOpti
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "POST",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/snapshots",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/snapshots",
 	}
 
 	err = scwReq.SetBody(req)
@@ -1248,44 +1352,9 @@ func (s *API) CreateSnapshot(req *CreateSnapshotRequest, opts ...scw.RequestOpti
 	if err != nil {
 		return nil, err
 	}
-	return &resp, nil
-}
-
-// Deprecated: ImportSnapshotFromS3: Import a snapshot from a Scaleway Object Storage bucket
-// The bucket must contain a QCOW2 image.
-// The bucket can be imported into any Availability Zone as long as it is in the same region as the bucket.
-func (s *API) ImportSnapshotFromS3(req *ImportSnapshotFromS3Request, opts ...scw.RequestOption) (*Snapshot, error) {
-	var err error
-
-	if req.Zone == "" {
-		defaultZone, _ := s.client.GetDefaultZone()
-		req.Zone = defaultZone
-	}
-
-	if req.ProjectID == "" {
-		defaultProjectID, _ := s.client.GetDefaultProjectID()
-		req.ProjectID = defaultProjectID
-	}
-
-	if fmt.Sprint(req.Zone) == "" {
-		return nil, errors.New("field Zone cannot be empty in request")
-	}
-
-	scwReq := &scw.ScalewayRequest{
-		Method: "POST",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/import-from-s3",
-	}
-
-	err = scwReq.SetBody(req)
-	if err != nil {
-		return nil, err
-	}
-
-	var resp Snapshot
-
-	err = s.client.Do(scwReq, &resp, opts...)
-	if err != nil {
-		return nil, err
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		resp.setSRN(apiMetadata.Domain)
 	}
 	return &resp, nil
 }
@@ -1311,7 +1380,7 @@ func (s *API) ImportSnapshotFromObjectStorage(req *ImportSnapshotFromObjectStora
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "POST",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/import-from-object-storage",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/import-from-object-storage",
 	}
 
 	err = scwReq.SetBody(req)
@@ -1324,6 +1393,10 @@ func (s *API) ImportSnapshotFromObjectStorage(req *ImportSnapshotFromObjectStora
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		resp.setSRN(apiMetadata.Domain)
 	}
 	return &resp, nil
 }
@@ -1348,7 +1421,7 @@ func (s *API) ExportSnapshotToObjectStorage(req *ExportSnapshotToObjectStorageRe
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "POST",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/" + fmt.Sprint(req.SnapshotID) + "/export-to-object-storage",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/" + fmt.Sprint(req.SnapshotID) + "/export-to-object-storage",
 	}
 
 	err = scwReq.SetBody(req)
@@ -1361,6 +1434,10 @@ func (s *API) ExportSnapshotToObjectStorage(req *ExportSnapshotToObjectStorageRe
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		resp.setSRN(apiMetadata.Domain)
 	}
 	return &resp, nil
 }
@@ -1384,7 +1461,7 @@ func (s *API) DeleteSnapshot(req *DeleteSnapshotRequest, opts ...scw.RequestOpti
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "DELETE",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/" + fmt.Sprint(req.SnapshotID) + "",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/" + fmt.Sprint(req.SnapshotID) + "",
 	}
 
 	err = s.client.Do(scwReq, nil, opts...)
@@ -1413,7 +1490,7 @@ func (s *API) UpdateSnapshot(req *UpdateSnapshotRequest, opts ...scw.RequestOpti
 
 	scwReq := &scw.ScalewayRequest{
 		Method: "PATCH",
-		Path:   "/block/v1alpha1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/" + fmt.Sprint(req.SnapshotID) + "",
+		Path:   "/block/v1/zones/" + fmt.Sprint(req.Zone) + "/snapshots/" + fmt.Sprint(req.SnapshotID) + "",
 	}
 
 	err = scwReq.SetBody(req)
@@ -1426,6 +1503,10 @@ func (s *API) UpdateSnapshot(req *UpdateSnapshotRequest, opts ...scw.RequestOpti
 	err = s.client.Do(scwReq, &resp, opts...)
 	if err != nil {
 		return nil, err
+	}
+	apiMetadata, err := s.client.GetAPIMetadata()
+	if err == nil {
+		resp.setSRN(apiMetadata.Domain)
 	}
 	return &resp, nil
 }
