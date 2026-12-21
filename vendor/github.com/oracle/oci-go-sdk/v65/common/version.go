@@ -12,7 +12,7 @@ import (
 
 const (
 	major = "65"
-	minor = "132"
+	minor = "134"
 	patch = "0"
 	tag   = ""
 )
