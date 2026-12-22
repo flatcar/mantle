@@ -419,7 +419,7 @@ func FilterTests(tests map[string]*register.Test, patterns []string, channel, of
 			if t.SkipFunc != nil && t.SkipFunc(version, imageVersion, channel, architecture(pltfrm), pltfrm) {
 				continue
 			}
-			if t.RequiresBincache {
+			if t.RequiresBincache || (t.RequiresDevcontainerImage && DevcontainerFile == "") {
 				if !bincacheChecked {
 					skipBincache = SkipUnavailableBincache(imageVersion, architecture(pltfrm))
 					bincacheChecked = true

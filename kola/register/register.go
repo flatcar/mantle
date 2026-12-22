@@ -85,6 +85,10 @@ type Test struct {
 	// after the image version is known and other filters have passed.
 	RequiresBincache bool
 
+	// RequiresDevcontainerImage skips Flatcar tests unless a developer
+	// container image is provided locally or is available on Bincache.
+	RequiresDevcontainerImage bool
+
 	// DefaultUser is the user used for SSH connection, it will be created via Ignition when possible.
 	DefaultUser string
 }
